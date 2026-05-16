@@ -35,13 +35,20 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/requests', [AdminController::class, 'requests'])->name('requests.index');
     Route::get('/requests/{request}', [AdminController::class, 'showRequest'])->name('requests.show');
+    Route::get('/requests/{request}/edit', [AdminController::class, 'editRequest'])->name('requests.edit');
+    Route::patch('/requests/{request}', [AdminController::class, 'updateRequest'])->name('requests.update');
+    Route::delete('/requests/{request}', [AdminController::class, 'destroyRequest'])->name('requests.destroy');
     Route::patch('/requests/{request}/status', [AdminController::class, 'updateStatus'])->name('requests.update-status');
+    Route::post('/requests/{request}/pay', [AdminController::class, 'markAsPaid'])->name('requests.pay');
     Route::get('/requests/{request}/pdf', [AdminController::class, 'generatePdf'])->name('requests.pdf');
     Route::get('/residents', [AdminController::class, 'residents'])->name('residents');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::patch('/settings/document-types/{documentType}/fee', [AdminController::class, 'updateDocumentFee'])->name('document-types.fee');
     Route::get('/announcements', [AdminController::class, 'announcements'])->name('announcements');
     Route::post('/announcements', [AdminController::class, 'storeAnnouncement'])->name('announcements.store');
+    Route::get('/announcements/{announcement}', [AdminController::class, 'showAnnouncement'])->name('announcements.show');
+    Route::patch('/announcements/{announcement}', [AdminController::class, 'updateAnnouncement'])->name('announcements.update');
+    Route::delete('/announcements/{announcement}', [AdminController::class, 'destroyAnnouncement'])->name('announcements.destroy');
 });
 
 require __DIR__.'/auth.php';

@@ -29,6 +29,7 @@ class RegisteredUserController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'birthdate' => ['nullable', 'date'],
             'purok' => ['nullable', 'string', 'max:255'],
+            'role' => ['required', 'in:resident,admin'],
         ]);
 
         $addressDetails = null;
@@ -45,7 +46,7 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => 'resident',
+            'role' => $request->role,
             'phone' => $request->phone,
             'birthdate' => $request->birthdate,
             'address_details' => $addressDetails,

@@ -10,6 +10,7 @@ class DocumentType extends Model
     protected $fillable = [
         'name',
         'slug',
+        'category',
         'description',
         'fee',
         'requirements_text',

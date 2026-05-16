@@ -6,7 +6,7 @@
     <div class="max-w-7xl mx-auto">
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-800">Welcome back, {{ Auth::user()->name }}</h1>
-            <p class="text-gray-500 text-sm mt-1">Manage your document requests and track their status.</p>
+            <p class="text-gray-500 text-sm mt-1">Track your document requests in real-time.</p>
         </div>
 
         {{-- Stats --}}
@@ -28,6 +28,7 @@
                     </span>
                 </div>
                 <p class="text-2xl font-bold text-amber-600">{{ $stats['pending'] }}</p>
+                <p class="text-xs text-gray-500 mt-1">Awaiting review</p>
             </div>
             <div class="bg-white rounded-xl border border-gray-200 p-5">
                 <div class="flex items-center justify-between mb-2">
@@ -37,15 +38,17 @@
                     </span>
                 </div>
                 <p class="text-2xl font-bold text-green-600">{{ $stats['approved'] }}</p>
+                <p class="text-xs text-gray-500 mt-1">Ready for payment</p>
             </div>
             <div class="bg-white rounded-xl border border-gray-200 p-5">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Released</span>
+                    <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Ready</span>
                     <span class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
                         <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                     </span>
                 </div>
                 <p class="text-2xl font-bold text-blue-600">{{ $stats['released'] }}</p>
+                <p class="text-xs text-gray-500 mt-1">Completed & released</p>
             </div>
         </div>
 
@@ -80,8 +83,8 @@
                     </div>
                 @empty
                     <div class="px-6 py-12 text-center text-gray-500">
-                        <p>No requests yet.</p>
-                        <a href="{{ route('resident.requests.create') }}" class="mt-2 inline-flex items-center text-sm font-medium text-primary-800 hover:text-primary-700">Submit your first request &rarr;</a>
+                        <p class="mb-2">No requests yet.</p>
+                        <a href="{{ route('resident.requests.create') }}" class="inline-flex items-center text-sm font-medium text-primary-800 hover:text-primary-700">Submit your first request &rarr;</a>
                     </div>
                 @endforelse
             </div>

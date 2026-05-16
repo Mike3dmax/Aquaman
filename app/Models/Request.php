@@ -16,6 +16,7 @@ class Request extends Model
         'status',
         'reference_code',
         'purpose',
+        'supporting_documents',
         'admin_notes',
         'approved_by',
         'approved_at',
@@ -27,6 +28,7 @@ class Request extends Model
         return [
             'approved_at' => 'datetime',
             'released_at' => 'datetime',
+            'supporting_documents' => 'array',
         ];
     }
 
@@ -58,5 +60,16 @@ class Request extends Model
     public function scopeByStatus($query, $status)
     {
         return $query->where('status', $status);
+    }
+
+    public function isReadyForPdf(): bool
+    {
+        if (!in_array($this->status, ['approved', 'ready', 'released'])) {
+            return false;
+        }
+        if ($this->documentType->fee > 0 && $this->payment) {
+            return $this->payment->status === 'paid';
+        }
+        return true;
     }
 }
