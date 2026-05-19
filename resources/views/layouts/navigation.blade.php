@@ -39,7 +39,7 @@
                         <div class="w-10 h-10 bg-amber-500 rounded-lg flex items-center justify-center font-bold text-primary-900 text-lg">B</div>
                         <div>
                             <h1 class="font-bold text-sm">{{ config('app.name') }}</h1>
-                            <p class="text-xs text-primary-300">{{ auth()->user()->isAdmin() ? 'Admin Panel' : 'Resident Portal' }}</p>
+                            <p class="text-xs text-primary-300">{{ userIsAdmin() ? 'Admin Panel' : 'Resident Portal' }}</p>
                         </div>
                     </div>
                     <button x-data @click="$refs.mobileSidebar.classList.add('hidden')" class="text-primary-300 hover:text-white">
@@ -49,7 +49,7 @@
             </div>
             <nav class="p-4 space-y-1">
                 @auth
-                    @if(auth()->user()->isAdmin())
+                    @if(userIsAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-primary-200 hover:bg-primary-800 hover:text-white">Dashboard</a>
                         <a href="{{ route('admin.requests.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-primary-200 hover:bg-primary-800 hover:text-white">Requests</a>
                         <a href="{{ route('admin.residents') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-primary-200 hover:bg-primary-800 hover:text-white">Residents</a>

@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
@@ -24,7 +23,7 @@ class RegisteredUserController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'phone' => ['nullable', 'string', 'max:20'],
             'birthdate' => ['nullable', 'date'],
@@ -34,15 +33,15 @@ class RegisteredUserController extends Controller
 
         $addressDetails = null;
         if ($request->filled('purok')) {
-            $addressDetails = [
+            $addressDetails = json_encode([
                 'purok' => $request->purok,
                 'barangay' => $request->barangay ?? '',
                 'municipality' => $request->municipality ?? '',
                 'province' => $request->province ?? '',
-            ];
+            ]);
         }
 
-        $user = User::create([
+        $userId = DB::table('users')->insertGetId([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
@@ -50,11 +49,15 @@ class RegisteredUserController extends Controller
             'phone' => $request->phone,
             'birthdate' => $request->birthdate,
             'address_details' => $addressDetails,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
+
+        $user = DB::table('users')->where('id', $userId)->first();
 
         event(new Registered($user));
 
-        Auth::login($user);
+        Auth::loginUsingId($userId);
 
         return redirect(route('dashboard', absolute: false));
     }

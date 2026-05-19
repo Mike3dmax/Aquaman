@@ -32,7 +32,7 @@
                         @forelse($requests as $req)
                             <tr class="hover:bg-gray-50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-800">{{ $req->reference_code }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ $req->documentType->name }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ $req->document_type_name }}</td>
                                 <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{{ $req->purpose }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @php
@@ -46,9 +46,9 @@
                                     @endphp
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $badge }}">{{ ucfirst($req->status) }}</span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $req->created_at->format('M d, Y') }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ \Carbon\Carbon::parse($req->created_at)->format('M d, Y') }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                                    <a href="{{ route('resident.requests.show', $req) }}" class="text-sm font-medium text-primary-800 hover:text-primary-700">View</a>
+                                    <a href="{{ route('resident.requests.show', $req->id) }}" class="text-sm font-medium text-primary-800 hover:text-primary-700">View</a>
                                 </td>
                             </tr>
                         @empty

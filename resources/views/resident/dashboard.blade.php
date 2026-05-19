@@ -63,8 +63,8 @@
                     <div class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
                         <div class="flex items-center gap-4">
                             <div>
-                                <p class="text-sm font-medium text-gray-800">{{ $req->documentType->name }}</p>
-                                <p class="text-xs text-gray-500">Ref: {{ $req->reference_code }} &middot; {{ $req->created_at->format('M d, Y') }}</p>
+                                <p class="text-sm font-medium text-gray-800">{{ $req->document_type_name }}</p>
+                                <p class="text-xs text-gray-500">Ref: {{ $req->reference_code }} &middot; {{ \Carbon\Carbon::parse($req->created_at)->format('M d, Y') }}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
@@ -78,7 +78,7 @@
                                 };
                             @endphp
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $badge }}">{{ ucfirst($req->status) }}</span>
-                            <a href="{{ route('resident.requests.show', $req) }}" class="text-sm text-primary-800 hover:text-primary-700 font-medium">View</a>
+                            <a href="{{ route('resident.requests.show', $req->id) }}" class="text-sm text-primary-800 hover:text-primary-700 font-medium">View</a>
                         </div>
                     </div>
                 @empty

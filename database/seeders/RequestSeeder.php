@@ -2,18 +2,18 @@
 
 namespace Database\Seeders;
 
-use App\Models\DocumentType;
-use App\Models\Request;
-use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class RequestSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::where('role', 'admin')->first();
-        $residents = User::where('role', 'resident')->get();
-        $docTypes = DocumentType::all();
+        $admin = DB::table('users')->where('role', 'admin')->first();
+        $residents = DB::table('users')->where('role', 'resident')->get();
+        $docTypes = DB::table('document_types')->get();
+
+        if (!$admin || $residents->isEmpty() || $docTypes->isEmpty()) return;
 
         $sampleRequests = [
             ['purpose' => 'For employment application at local company', 'status' => 'released', 'user_idx' => 0, 'doc_idx' => 0],
@@ -29,18 +29,23 @@ class RequestSeeder extends Seeder
         ];
 
         foreach ($sampleRequests as $i => $data) {
+            $resident = $residents[$data['user_idx']] ?? null;
+            $docType = $docTypes[$data['doc_idx']] ?? null;
+            if (!$resident || !$docType) continue;
+
             $year = 2026;
             $randomCode = str_pad($i + 1, 3, '0', STR_PAD_LEFT);
             $referenceCode = "BRG-{$year}-{$randomCode}";
 
             $status = $data['status'];
             $requestData = [
-                'user_id' => $residents[$data['user_idx']]->id,
-                'document_type_id' => $docTypes[$data['doc_idx']]->id,
+                'user_id' => $resident->id,
+                'document_type_id' => $docType->id,
                 'status' => $status,
                 'reference_code' => $referenceCode,
                 'purpose' => $data['purpose'],
                 'created_at' => now()->subDays(rand(1, 14)),
+                'updated_at' => now(),
             ];
 
             if (in_array($status, ['approved', 'ready', 'released'])) {
@@ -57,15 +62,27 @@ class RequestSeeder extends Seeder
                 $requestData['released_at'] = now()->subDays(rand(0, 2));
             }
 
-            $req = Request::create($requestData);
+            $existing = DB::table('requests')->where('reference_code', $referenceCode)->first();
+            if ($existing) {
+                DB::table('requests')->where('id', $existing->id)->update($requestData);
+                continue;
+            }
 
-            if ($docTypes[$data['doc_idx']]->fee > 0) {
-                $paymentStatus = in_array($status, ['released', 'ready', 'approved']) ? 'paid' : 'pending';
-                $req->payment()->create([
-                    'amount' => $docTypes[$data['doc_idx']]->fee,
-                    'status' => $paymentStatus,
-                    'method' => $paymentStatus === 'paid' ? 'cash' : null,
-                ]);
+            $reqId = DB::table('requests')->insertGetId($requestData);
+
+            if ($docType->fee > 0) {
+                $payment = DB::table('payments')->where('request_id', $reqId)->first();
+                if (!$payment) {
+                    $paymentStatus = in_array($status, ['released', 'ready', 'approved']) ? 'paid' : 'pending';
+                    DB::table('payments')->insert([
+                        'request_id' => $reqId,
+                        'amount' => $docType->fee,
+                        'status' => $paymentStatus,
+                        'method' => $paymentStatus === 'paid' ? 'cash' : null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
         }
     }

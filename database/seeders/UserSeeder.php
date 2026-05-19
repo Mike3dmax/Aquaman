@@ -2,28 +2,33 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Maria Santos',
-            'email' => 'admin@barangay.gov.ph',
-            'password' => Hash::make('password'),
-            'role' => 'admin',
-            'phone' => '09171234567',
-            'address_details' => json_encode([
-                'purok' => 'Purok 1',
-                'barangay' => 'San Isidro',
-                'municipality' => 'Manila',
-                'province' => 'Metro Manila',
-            ]),
-            'birthdate' => '1985-03-15',
-        ]);
+        $admin = DB::table('users')->where('email', 'admin@barangay.gov.ph')->first();
+        if (!$admin) {
+            DB::table('users')->insert([
+                'name' => 'Maria Santos',
+                'email' => 'admin@barangay.gov.ph',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+                'phone' => '09171234567',
+                'address_details' => json_encode([
+                    'purok' => 'Purok 1',
+                    'barangay' => 'San Isidro',
+                    'municipality' => 'Manila',
+                    'province' => 'Metro Manila',
+                ]),
+                'birthdate' => '1985-03-15',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $residents = [
             ['Juan Dela Cruz', 'juan@example.com', '09181234567', 'Purok 2', 'San Isidro', 'Manila', 'Metro Manila', '1990-07-22'],
@@ -34,7 +39,10 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($residents as $r) {
-            User::create([
+            $existing = DB::table('users')->where('email', $r[1])->first();
+            if ($existing) continue;
+
+            DB::table('users')->insert([
                 'name' => $r[0],
                 'email' => $r[1],
                 'password' => Hash::make('password'),
@@ -47,6 +55,8 @@ class UserSeeder extends Seeder
                     'province' => $r[6],
                 ]),
                 'birthdate' => $r[7],
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
     }

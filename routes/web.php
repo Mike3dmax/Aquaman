@@ -11,7 +11,7 @@ Route::get('/', [PublicController::class, 'welcome'])->name('welcome');
 Route::post('/track-request', [PublicController::class, 'trackRequest'])->name('track.request');
 
 Route::get('/dashboard', function () {
-    if (auth()->user()->isAdmin()) {
+    if (userIsAdmin()) {
         return redirect()->route('admin.dashboard');
     }
     return redirect()->route('resident.dashboard');

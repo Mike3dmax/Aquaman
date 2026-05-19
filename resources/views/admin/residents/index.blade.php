@@ -33,9 +33,9 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $resident->email }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $resident->phone ?? 'N/A' }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{{ $resident->full_address }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ $resident->requests->count() }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $resident->created_at->format('M d, Y') }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{{ getFullAddress($resident) }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{{ $resident->requests_count }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ \Carbon\Carbon::parse($resident->created_at)->format('M d, Y') }}</td>
                             </tr>
                         @empty
                             <tr>

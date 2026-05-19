@@ -89,12 +89,12 @@
                     </div>
                     <div class="space-y-2">
                         @forelse($recentRequests->where('status', 'pending')->take(5) as $req)
-                            <a href="{{ route('admin.requests.show', $req) }}" class="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors border border-gray-100">
+                            <a href="{{ route('admin.requests.show', $req->id) }}" class="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors border border-gray-100">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-xs font-semibold text-amber-800 shrink-0">{{ substr($req->user->name, 0, 1) }}</div>
+                                    <div class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-xs font-semibold text-amber-800 shrink-0">{{ substr($req->user_name, 0, 1) }}</div>
                                     <div class="min-w-0">
-                                        <p class="text-sm font-medium text-gray-800 truncate">{{ $req->user->name }}</p>
-                                        <p class="text-xs text-gray-500 truncate">{{ $req->documentType->name }} · {{ $req->created_at->diffForHumans() }}</p>
+                                        <p class="text-sm font-medium text-gray-800 truncate">{{ $req->user_name }}</p>
+                                        <p class="text-xs text-gray-500 truncate">{{ $req->document_type_name }} · {{ \Carbon\Carbon::parse($req->created_at)->diffForHumans() }}</p>
                                     </div>
                                 </div>
                                 <span class="text-xs font-mono text-gray-400 ml-2 shrink-0">{{ $req->reference_code }}</span>
@@ -112,11 +112,11 @@
                 <div class="space-y-3">
                     @forelse($recentRequests as $req)
                         <div class="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0">
-                            <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-semibold text-gray-600 shrink-0">{{ substr($req->user->name, 0, 1) }}</div>
+                            <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-semibold text-gray-600 shrink-0">{{ substr($req->user_name, 0, 1) }}</div>
                             <div class="min-w-0 flex-1">
-                                <p class="text-sm text-gray-800 truncate">{{ $req->user->name }}</p>
-                                <p class="text-xs text-gray-500">{{ $req->documentType->name }}</p>
-                                <p class="text-xs text-gray-400 mt-0.5">{{ $req->created_at->diffForHumans() }}</p>
+                                <p class="text-sm text-gray-800 truncate">{{ $req->user_name }}</p>
+                                <p class="text-xs text-gray-500">{{ $req->document_type_name }}</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ \Carbon\Carbon::parse($req->created_at)->diffForHumans() }}</p>
                             </div>
                             @php
                                 $badge = match($req->status) {
@@ -142,7 +142,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     const ctx = document.getElementById('requestsChart').getContext('2d');
-    const labels = {!! $requestsByType->pluck('documentType.name')->toJson() !!};
+    const labels = {!! $requestsByType->pluck('document_type_name')->toJson() !!};
     const data = {!! $requestsByType->pluck('total')->toJson() !!};
 
     new Chart(ctx, {

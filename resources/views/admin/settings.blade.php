@@ -40,7 +40,7 @@
                                         </span>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
-                                        <form action="{{ route('admin.document-types.fee', $doc) }}" method="POST" class="flex items-center gap-2">
+                                        <form action="{{ route('admin.document-types.fee', $doc->id) }}" method="POST" class="flex items-center gap-2">
                                             @csrf
                                             @method('PATCH')
                                             <input type="number" name="fee" step="0.01" min="0" value="{{ $doc->fee }}" class="w-24 rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500">

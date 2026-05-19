@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\DocumentType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DocumentTypeSeeder extends Seeder
 {
@@ -192,10 +192,12 @@ class DocumentTypeSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
-            DocumentType::updateOrCreate(
-                ['slug' => $type['slug']],
-                $type
-            );
+            $existing = DB::table('document_types')->where('slug', $type['slug'])->first();
+            if ($existing) {
+                DB::table('document_types')->where('id', $existing->id)->update($type);
+            } else {
+                DB::table('document_types')->insert($type);
+            }
         }
     }
 }

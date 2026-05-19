@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DocumentType;
-use App\Models\Request as RequestModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -13,9 +12,11 @@ class RequestController extends Controller
 {
     public function index()
     {
-        $requests = RequestModel::with(['documentType'])
-            ->where('user_id', Auth::id())
-            ->latest()
+        $requests = DB::table('requests')
+            ->join('document_types', 'requests.document_type_id', '=', 'document_types.id')
+            ->select('requests.*', 'document_types.name as document_type_name', 'document_types.fee as document_type_fee')
+            ->where('requests.user_id', Auth::id())
+            ->latest('requests.created_at')
             ->paginate(10);
 
         return view('resident.requests.index', compact('requests'));
@@ -23,7 +24,7 @@ class RequestController extends Controller
 
     public function create()
     {
-        $documentTypes = DocumentType::where('is_active', true)->get();
+        $documentTypes = DB::table('document_types')->where('is_active', true)->get();
         $groupedTypes = $documentTypes->groupBy('category');
         return view('resident.requests.create', compact('documentTypes', 'groupedTypes'));
     }
@@ -36,7 +37,8 @@ class RequestController extends Controller
             'supporting_documents.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
-        $docType = DocumentType::findOrFail($validated['document_type_id']);
+        $docType = DB::table('document_types')->where('id', $validated['document_type_id'])->first();
+        if (!$docType) abort(404);
 
         $supportingDocs = [];
         if ($request->hasFile('supporting_documents')) {
@@ -50,33 +52,54 @@ class RequestController extends Controller
             }
         }
 
-        $requestModel = RequestModel::create([
+        $referenceCode = $this->generateReferenceCode();
+
+        $requestId = DB::table('requests')->insertGetId([
             'user_id' => Auth::id(),
             'document_type_id' => $docType->id,
             'purpose' => $validated['purpose'],
-            'supporting_documents' => $supportingDocs,
+            'supporting_documents' => json_encode($supportingDocs),
             'status' => 'pending',
-            'reference_code' => $this->generateReferenceCode(),
+            'reference_code' => $referenceCode,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         if ($docType->fee > 0) {
-            $requestModel->payment()->create([
+            DB::table('payments')->insert([
+                'request_id' => $requestId,
                 'amount' => $docType->fee,
                 'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
 
-        return redirect()->route('resident.requests.show', $requestModel)
+        return redirect()->route('resident.requests.show', $requestId)
             ->with('success', 'Your request has been submitted! We will notify you once it is reviewed.');
     }
 
-    public function show(RequestModel $request)
+    public function show($id)
     {
-        if ($request->user_id !== Auth::id() && !Auth::user()->isAdmin()) {
+        $request = DB::table('requests')
+            ->where('id', $id)
+            ->select('requests.*')
+            ->first();
+
+        if (!$request) abort(404);
+
+        if ($request->user_id !== Auth::id() && !userIsAdmin()) {
             abort(403);
         }
 
-        $request->load(['documentType', 'payment', 'approver']);
+        $request->documentType = DB::table('document_types')->where('id', $request->document_type_id)->first();
+        $request->payment = DB::table('payments')->where('request_id', $request->id)->first();
+        $request->approver = $request->approved_by ? DB::table('users')->where('id', $request->approved_by)->first() : null;
+
+        if ($request->supporting_documents && is_string($request->supporting_documents)) {
+            $request->supporting_documents = json_decode($request->supporting_documents, true);
+        }
+
         return view('resident.requests.show', compact('request'));
     }
 
@@ -86,7 +109,7 @@ class RequestController extends Controller
         do {
             $random = strtoupper(Str::random(5));
             $code = "BRG-{$year}-{$random}";
-        } while (RequestModel::where('reference_code', $code)->exists());
+        } while (DB::table('requests')->where('reference_code', $code)->exists());
 
         return $code;
     }

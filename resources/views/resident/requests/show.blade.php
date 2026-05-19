@@ -6,7 +6,7 @@
     <div class="max-w-3xl mx-auto">
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <a href="{{ auth()->user()->isAdmin() ? route('admin.requests.index') : route('resident.requests.index') }}" class="text-sm text-gray-500 hover:text-gray-700">&larr; Back</a>
+                <a href="{{ userIsAdmin() ? route('admin.requests.index') : route('resident.requests.index') }}" class="text-sm text-gray-500 hover:text-gray-700">&larr; Back</a>
                 <h1 class="text-2xl font-bold text-gray-800 mt-1">Request Status</h1>
             </div>
             <span class="text-sm font-mono text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg">{{ $request->reference_code }}</span>
@@ -56,7 +56,7 @@
                         <div class="relative pl-10">
                             <div class="absolute left-2.5 w-3 h-3 rounded-full bg-amber-500 border-2 border-white shadow"></div>
                             <p class="text-sm font-medium text-gray-800">Submitted</p>
-                            <p class="text-xs text-gray-500">{{ $request->created_at->format('F d, Y h:i A') }}</p>
+                            <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($request->created_at)->format('F d, Y h:i A') }}</p>
                         </div>
 
                         @if($request->status === 'rejected')
@@ -72,7 +72,7 @@
                                 <div class="absolute left-2.5 w-3 h-3 rounded-full {{ $approvedDone ? 'bg-green-500' : 'bg-gray-300' }} border-2 border-white shadow"></div>
                                 <p class="text-sm font-medium {{ $approvedDone ? 'text-gray-800' : 'text-gray-400' }}">Approved</p>
                                 @if($request->approved_at)
-                                    <p class="text-xs text-gray-500">{{ $request->approved_at->format('F d, Y h:i A') }}</p>
+                                    <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($request->approved_at)->format('F d, Y h:i A') }}</p>
                                 @endif
                             </div>
 
@@ -81,7 +81,7 @@
                                 <div class="absolute left-2.5 w-3 h-3 rounded-full {{ $paymentDone ? 'bg-emerald-500' : ($approvedDone ? 'bg-amber-400 animate-pulse' : 'bg-gray-300') }} border-2 border-white shadow"></div>
                                 <p class="text-sm font-medium {{ $paymentDone ? 'text-gray-800' : ($approvedDone ? 'text-amber-700' : 'text-gray-400') }}">Payment</p>
                                 @if($paymentDone)
-                                    <p class="text-xs text-gray-500">{{ $request->payment->paid_at?->format('F d, Y h:i A') }}</p>
+                                    <p class="text-xs text-gray-500">{{ $request->payment->paid_at ? \Carbon\Carbon::parse($request->payment->paid_at)->format('F d, Y h:i A') : '' }}</p>
                                     <p class="text-xs text-gray-400">O.R. #{{ $request->payment->or_number }}</p>
                                 @elseif($approvedDone)
                                     <p class="text-xs text-amber-600 font-medium">Awaiting payment at Barangay Hall</p>
@@ -98,7 +98,7 @@
                                 <div class="absolute left-2.5 w-3 h-3 rounded-full {{ $releasedDone ? 'bg-gray-800' : 'bg-gray-300' }} border-2 border-white shadow"></div>
                                 <p class="text-sm font-medium {{ $releasedDone ? 'text-gray-800' : 'text-gray-400' }}">Released</p>
                                 @if($request->released_at)
-                                    <p class="text-xs text-gray-500">{{ $request->released_at->format('F d, Y h:i A') }}</p>
+                                    <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($request->released_at)->format('F d, Y h:i A') }}</p>
                                 @endif
                             </div>
                         @endif

@@ -45,11 +45,12 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4 text-sm bg-gray-50 rounded-lg p-4">
-                        <div><span class="text-gray-500">Age</span><p class="font-medium text-gray-800">{{ $request->user->birthdate ? $request->user->birthdate->age : 'N/A' }}</p></div>
-                        <div><span class="text-gray-500">Birthdate</span><p class="font-medium text-gray-800">{{ $request->user->birthdate ? $request->user->birthdate->format('M d, Y') : 'N/A' }}</p></div>
-                        <div class="col-span-2"><span class="text-gray-500">Full Address</span><p class="font-medium text-gray-800">{{ $request->user->full_address }}</p></div>
-                        @if($request->user->address_details && !empty($request->user->address_details['purok']))
-                            <div><span class="text-gray-500">Purok / Zone</span><p class="font-medium text-gray-800">{{ $request->user->address_details['purok'] }}</p></div>
+                        <div><span class="text-gray-500">Age</span><p class="font-medium text-gray-800">{{ getUserAge($request->user) ?? 'N/A' }}</p></div>
+                        <div><span class="text-gray-500">Birthdate</span><p class="font-medium text-gray-800">{{ formatUserBirthdate($request->user, 'M d, Y') ?? 'N/A' }}</p></div>
+                        <div class="col-span-2"><span class="text-gray-500">Full Address</span><p class="font-medium text-gray-800">{{ getFullAddress($request->user) }}</p></div>
+                        @php $addr = getAddressDetails($request->user); @endphp
+                        @if(!empty($addr['purok']))
+                            <div><span class="text-gray-500">Purok / Zone</span><p class="font-medium text-gray-800">{{ $addr['purok'] }}</p></div>
                         @endif
                     </div>
                 </div>
@@ -66,10 +67,10 @@
                         <div class="col-span-2"><span class="text-gray-500">Purpose</span><p class="font-medium text-gray-800">{{ $request->purpose }}</p></div>
                         @if($request->approved_at)
                             <div><span class="text-gray-500">Approved by</span><p class="font-medium text-gray-800">{{ $request->approver->name ?? 'N/A' }}</p></div>
-                            <div><span class="text-gray-500">Approved at</span><p class="font-medium text-gray-800">{{ $request->approved_at->format('M d, Y h:i A') }}</p></div>
+                            <div><span class="text-gray-500">Approved at</span><p class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($request->approved_at)->format('M d, Y h:i A') }}</p></div>
                         @endif
                         @if($request->released_at)
-                            <div><span class="text-gray-500">Released</span><p class="font-medium text-gray-800">{{ $request->released_at->format('M d, Y h:i A') }}</p></div>
+                            <div><span class="text-gray-500">Released</span><p class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($request->released_at)->format('M d, Y h:i A') }}</p></div>
                         @endif
                     </div>
                     @if($request->admin_notes)
@@ -102,7 +103,7 @@
                 {{-- Status Actions --}}
                 <div class="bg-white rounded-xl border border-gray-200 p-6">
                     <h2 class="font-semibold text-gray-800 pb-3 border-b border-gray-100 mb-4">Status Actions</h2>
-                    <form action="{{ route('admin.requests.update-status', $request) }}" method="POST">
+                    <form action="{{ route('admin.requests.update-status', $request->id) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <div class="space-y-3">
@@ -155,13 +156,13 @@
                             @if($request->payment->status === 'paid')
                                 <div class="bg-green-50 rounded-lg p-3 border border-green-200 space-y-1 text-sm">
                                     <div class="flex justify-between"><span class="text-gray-500">O.R. #</span><span class="font-mono font-medium text-gray-800">{{ $request->payment->or_number }}</span></div>
-                                    <div class="flex justify-between"><span class="text-gray-500">Paid at</span><span class="text-gray-800">{{ $request->payment->paid_at?->format('M d, Y h:i A') }}</span></div>
+                                    <div class="flex justify-between"><span class="text-gray-500">Paid at</span><span class="text-gray-800">{{ $request->payment->paid_at ? \Carbon\Carbon::parse($request->payment->paid_at)->format('M d, Y h:i A') : 'N/A' }}</span></div>
                                     @if($request->payment->collector)
                                         <div class="flex justify-between"><span class="text-gray-500">Collected by</span><span class="text-gray-800">{{ $request->payment->collector->name }}</span></div>
                                     @endif
                                 </div>
                             @elseif($request->status === 'approved' && $request->documentType->fee > 0)
-                                <form action="{{ route('admin.requests.pay', $request) }}" method="POST" class="space-y-3 pt-2 border-t border-gray-100">
+                                <form action="{{ route('admin.requests.pay', $request->id) }}" method="POST" class="space-y-3 pt-2 border-t border-gray-100">
                                     @csrf
                                     <div>
                                         <label for="or_number" class="block text-sm font-medium text-gray-700 mb-1">Official Receipt (O.R.) #</label>
@@ -193,8 +194,8 @@
                 <div class="bg-white rounded-xl border border-gray-200 p-6">
                     <h2 class="font-semibold text-gray-800 pb-3 border-b border-gray-100 mb-4">Actions</h2>
                     <div class="space-y-3">
-                        @if($request->isReadyForPdf())
-                            <a href="{{ route('admin.requests.pdf', $request) }}" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 transition-colors">
+                        @if(isRequestReadyForPdf($request))
+                            <a href="{{ route('admin.requests.pdf', $request->id) }}" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                 Generate & Print PDF
                             </a>
@@ -206,7 +207,7 @@
                         @endif
 
                         @if($request->status === 'ready' && $request->payment?->status === 'paid')
-                            <form action="{{ route('admin.requests.update-status', $request) }}" method="POST">
+                            <form action="{{ route('admin.requests.update-status', $request->id) }}" method="POST">
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit" name="status" value="released" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-gray-800 text-white text-sm font-medium rounded-lg hover:bg-gray-900 transition-colors">
@@ -230,7 +231,7 @@
                                     <div class="absolute left-1.5 w-3 h-3 rounded-full {{ $done ? 'bg-' . $step[3] . '-500' : 'bg-gray-300' }} border-2 border-white shadow"></div>
                                     <p class="text-sm font-medium {{ $done ? 'text-gray-800' : 'text-gray-400' }}">{{ $step[1] }}</p>
                                     @if($step[2])
-                                        <p class="text-xs text-gray-500">{{ $step[2] instanceof \Carbon\Carbon ? $step[2]->format('M d, Y h:i A') : '' }}</p>
+                                        <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($step[2])->format('M d, Y h:i A') }}</p>
                                     @endif
                                     @if($step[0] === 'payment' && $request->payment?->status === 'paid' && $request->payment?->or_number)
                                         <p class="text-xs text-gray-400">O.R. #{{ $request->payment->or_number }}</p>

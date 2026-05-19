@@ -137,7 +137,7 @@
         </p>
 
         <p>
-            This is to certify that <strong>{{ $request->user->name }}</strong>, {{ $request->user->birthdate ? $request->user->birthdate->age : '___' }} years of age, Filipino, a resident of <strong>{{ $request->user->full_address }}</strong>, is a bonafide resident of this Barangay.
+            This is to certify that <strong>{{ $request->user->name }}</strong>, {{ getUserAge($request->user) ?? '___' }} years of age, Filipino, a resident of <strong>{{ getFullAddress($request->user) }}</strong>, is a bonafide resident of this Barangay.
         </p>
 
         <p>
@@ -157,7 +157,7 @@
         <p><strong>ATTESTED BY:</strong></p>
         <div style="margin-top: 50px;">
             <p class="name">{{ $request->approver->name ?? 'Barangay Official' }}</p>
-            <p style="font-size: 10pt;">{{ $request->approver ? 'Barangay ' . ($request->approver->isAdmin() ? 'Secretary' : 'Official') : 'Barangay Official' }}</p>
+            <p style="font-size: 10pt;">{{ $request->approver ? 'Barangay ' . (userIsAdmin($request->approver) ? 'Secretary' : 'Official') : 'Barangay Official' }}</p>
         </div>
     </div>
 

@@ -8,7 +8,7 @@
             <div>
                 <a href="{{ route('admin.requests.index') }}" class="text-sm text-gray-500 hover:text-gray-700">&larr; Back to queue</a>
                 <h1 class="text-2xl font-bold text-gray-800 mt-1">Edit Request</h1>
-                <p class="text-gray-500 text-sm mt-1">{{ $request->reference_code }} &middot; {{ $request->user->name }}</p>
+                <p class="text-gray-500 text-sm mt-1">{{ $request->reference_code }} &middot; {{ $request->user->name ?? 'Unknown' }}</p>
             </div>
             @php
                 $badge = match($request->status) {
@@ -22,7 +22,7 @@
             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ $badge }}">{{ ucfirst($request->status) }}</span>
         </div>
 
-        <form action="{{ route('admin.requests.update', $request) }}" method="POST" class="space-y-6">
+        <form action="{{ route('admin.requests.update', $request->id) }}" method="POST" class="space-y-6">
             @csrf
             @method('PATCH')
 
@@ -32,8 +32,8 @@
                     <div class="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center text-lg font-bold text-primary-800">{{ substr($request->user->name, 0, 1) }}</div>
                     <div>
                         <p class="font-medium text-gray-800">{{ $request->user->name }}</p>
-                        <p class="text-sm text-gray-500">{{ $request->user->email }} &middot; {{ $request->user->phone ?? 'No phone' }}</p>
-                        <p class="text-sm text-gray-500">{{ $request->user->full_address }}</p>
+                        <p class="text-sm text-gray-500">{{ $request->user->email ?? '' }} &middot; {{ $request->user->phone ?? 'No phone' }}</p>
+                        <p class="text-sm text-gray-500">{{ getFullAddress($request->user) }}</p>
                     </div>
                 </div>
             </div>
@@ -85,7 +85,7 @@
                         <div><span class="text-gray-500">O.R. #</span><p class="font-medium text-gray-800 font-mono">{{ $request->payment->or_number }}</p></div>
                     @endif
                     @if($request->payment->paid_at)
-                        <div><span class="text-gray-500">Paid at</span><p class="font-medium text-gray-800">{{ $request->payment->paid_at->format('M d, Y h:i A') }}</p></div>
+                        <div><span class="text-gray-500">Paid at</span><p class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($request->payment->paid_at)->format('M d, Y h:i A') }}</p></div>
                     @endif
                 </div>
             </div>
@@ -96,13 +96,13 @@
                     Delete Request
                 </button>
                 <div class="flex items-center gap-3">
-                    <a href="{{ route('admin.requests.show', $request) }}" class="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
+                    <a href="{{ route('admin.requests.show', $request->id) }}" class="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
                     <button type="submit" class="px-6 py-2.5 bg-primary-800 text-white text-sm font-medium rounded-lg hover:bg-primary-900 transition-colors">Save Changes</button>
                 </div>
             </div>
         </form>
 
-        <form id="delete-form" action="{{ route('admin.requests.destroy', $request) }}" method="POST" class="hidden">
+        <form id="delete-form" action="{{ route('admin.requests.destroy', $request->id) }}" method="POST" class="hidden">
             @csrf
             @method('DELETE')
         </form>
