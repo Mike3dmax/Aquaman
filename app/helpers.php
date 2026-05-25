@@ -95,8 +95,7 @@ if (!function_exists('isRequestReadyForPdf')) {
         }
         $fee = $request->document_type_fee ?? ($request->documentType->fee ?? 0);
         if ($fee > 0) {
-            $paymentStatus = $request->payment_status ?? ($request->payment->status ?? null);
-            return $paymentStatus === 'paid';
+            return filled($request->paid_at);
         }
         return true;
     }

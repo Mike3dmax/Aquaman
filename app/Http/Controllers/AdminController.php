@@ -59,7 +59,6 @@ class AdminController extends Controller
         $query = DB::table('requests')
             ->join('users', 'requests.user_id', '=', 'users.id')
             ->join('document_types', 'requests.document_type_id', '=', 'document_types.id')
-            ->leftJoin('payments', 'requests.id', '=', 'payments.request_id')
             ->select(
                 'requests.*',
                 'users.name as user_name',
@@ -68,13 +67,7 @@ class AdminController extends Controller
                 'users.address_details as user_address_details',
                 'users.birthdate as user_birthdate',
                 'document_types.name as document_type_name',
-                'document_types.fee as document_type_fee',
-                'payments.id as payment_id',
-                'payments.status as payment_status',
-                'payments.amount as payment_amount',
-                'payments.or_number as payment_or_number',
-                'payments.paid_at as payment_paid_at',
-                'payments.collected_by as payment_collected_by'
+                'document_types.fee as document_type_fee'
             );
 
         if ($request->filled('status')) {
@@ -106,10 +99,7 @@ class AdminController extends Controller
 
         $request->user = DB::table('users')->where('id', $request->user_id)->first();
         $request->documentType = DB::table('document_types')->where('id', $request->document_type_id)->first();
-        $request->payment = DB::table('payments')->where('request_id', $request->id)->first();
-        if ($request->payment && $request->payment->collected_by) {
-            $request->payment->collector = DB::table('users')->where('id', $request->payment->collected_by)->first();
-        }
+        $request->collector = $request->collected_by ? DB::table('users')->where('id', $request->collected_by)->first() : null;
         $request->approver = $request->approved_by ? DB::table('users')->where('id', $request->approved_by)->first() : null;
         if ($request->supporting_documents && is_string($request->supporting_documents)) {
             $request->supporting_documents = json_decode($request->supporting_documents, true);
@@ -142,32 +132,42 @@ class AdminController extends Controller
 
         DB::table('requests')->where('id', $id)->update($data);
 
+        $req = DB::table('requests')->where('id', $id)->first();
+        $docType = $req ? DB::table('document_types')->where('id', $req->document_type_id)->first() : null;
+
+        if ($validated['status'] === 'approved' && $docType && $docType->fee > 0) {
+            return back()->with('success', "Request approved. Resident has been notified to pay ₱" . number_format($docType->fee, 2) . " at the Barangay Hall.");
+        }
+
         return back()->with('success', "Request marked as {$validated['status']}.");
     }
 
-    public function markAsPaid(Request $httpRequest, $id)
+    public function acceptPayment(Request $httpRequest, $id)
     {
         $validated = $httpRequest->validate([
-            'or_number' => 'required|string|max:50',
+            'or_number' => 'required|string|max:50|unique:requests,or_number',
         ]);
 
-        $payment = DB::table('payments')->where('request_id', $id)->first();
+        $req = DB::table('requests')->where('id', $id)->first();
 
-        if (!$payment) {
-            return back()->with('error', 'No payment record found for this request.');
-        }
+        if (!$req) abort(404);
 
-        DB::table('payments')->where('request_id', $id)->update([
-            'status' => 'paid',
-            'method' => 'cash',
+        DB::table('requests')->where('id', $id)->update([
+            'status' => 'ready',
             'or_number' => $validated['or_number'],
             'collected_by' => Auth::id(),
             'paid_at' => now(),
         ]);
 
-        DB::table('requests')->where('id', $id)->update(['status' => 'ready']);
+        DB::table('payments')->where('request_id', $id)->update([
+            'status' => 'paid',
+            'or_number' => $validated['or_number'],
+            'collected_by' => Auth::id(),
+            'paid_at' => now(),
+            'method' => 'cash',
+        ]);
 
-        return back()->with('success', "Payment recorded. O.R. #{$validated['or_number']} — Document is now ready for printing.");
+        return back()->with('success', 'Cash payment recorded. O.R. #' . $validated['or_number'] . ' — You can now print the document.');
     }
 
     public function generatePdf($id)
@@ -184,11 +184,16 @@ class AdminController extends Controller
             $request->user->address_details = json_decode($request->user->address_details, true);
         }
         $request->documentType = DB::table('document_types')->where('id', $request->document_type_id)->first();
-        $request->payment = DB::table('payments')->where('request_id', $request->id)->first();
         $request->approver = $request->approved_by ? DB::table('users')->where('id', $request->approved_by)->first() : null;
 
-        if (!isRequestReadyForPdf($request)) {
-            return back()->with('error', 'Payment must be completed before generating the PDF.');
+        $fee = $request->documentType->fee ?? 0;
+
+        if ($fee > 0 && !filled($request->paid_at)) {
+            return back()->with('error', 'ACCESS DENIED: Payment has not been collected. This document requires a ₱' . number_format($fee, 2) . ' payment before the certificate can be generated. Please record the O.R. number at the Payment Counter first.');
+        }
+
+        if (!in_array($request->status, ['approved', 'ready', 'released'])) {
+            return back()->with('error', 'ACCESS DENIED: The request must be approved before generating the certificate.');
         }
 
         $pdf = Pdf::loadView('pdfs.certificate', ['request' => $request]);
@@ -245,7 +250,6 @@ class AdminController extends Controller
 
         $request->user = DB::table('users')->where('id', $request->user_id)->first();
         $request->documentType = DB::table('document_types')->where('id', $request->document_type_id)->first();
-        $request->payment = DB::table('payments')->where('request_id', $request->id)->first();
 
         $documentTypes = DB::table('document_types')->where('is_active', true)->get();
         return view('admin.requests.edit', compact('request', 'documentTypes'));

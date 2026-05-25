@@ -100,31 +100,78 @@
                 </div>
                 @endif
 
-                {{-- Status Actions --}}
+                {{-- Workflow Steps --}}
                 <div class="bg-white rounded-xl border border-gray-200 p-6">
-                    <h2 class="font-semibold text-gray-800 pb-3 border-b border-gray-100 mb-4">Status Actions</h2>
-                    <form action="{{ route('admin.requests.update-status', $request->id) }}" method="POST">
-                        @csrf
-                        @method('PATCH')
-                        <div class="space-y-3">
-                            @if($request->status === 'pending')
-                                <div class="flex gap-2">
-                                    <button type="submit" name="status" value="approved" class="flex-1 px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                        Approve Request
-                                    </button>
-                                    <button type="submit" name="status" value="rejected" class="flex-1 px-4 py-3 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        Reject Request
-                                    </button>
+                    <h2 class="font-semibold text-gray-800 pb-3 border-b border-gray-100 mb-4">Request Workflow</h2>
+
+                    @php
+                        $fee = $request->documentType->fee ?? 0;
+                        $isPaid = filled($request->paid_at);
+                        $steps = [
+                            ['label' => 'Submit', 'done' => true, 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                            ['label' => 'Approve', 'done' => in_array($request->status, ['approved', 'ready', 'released']), 'icon' => 'M5 13l4 4L19 7'],
+                            ['label' => 'Pay' . ($fee > 0 ? ' (₱' . number_format($fee, 2) . ')' : ''), 'done' => $fee == 0 || $isPaid, 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
+                            ['label' => 'Release', 'done' => $request->status === 'released', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
+                        ];
+                        $currentStep = match($request->status) {
+                            'pending' => 0,
+                            'approved' => 1,
+                            'ready' => 2,
+                            'released' => 3,
+                            default => 0,
+                        };
+                    @endphp
+
+                    <div class="flex items-center gap-0">
+                        @foreach($steps as $i => $step)
+                            <div class="flex-1 relative">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold {{ $step['done'] ? 'bg-green-500 text-white' : ($i === $currentStep ? 'bg-amber-500 text-white ring-2 ring-amber-200' : 'bg-gray-200 text-gray-400') }}">
+                                        @if($step['done'])
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                        @else
+                                            {{ $i + 1 }}
+                                        @endif
+                                    </div>
+                                    <p class="text-xs mt-1 font-medium {{ $step['done'] ? 'text-green-600' : ($i === $currentStep ? 'text-amber-700' : 'text-gray-400') }} text-center leading-tight">{{ $step['label'] }}</p>
                                 </div>
-                            @endif
-                            <div>
-                                <label for="admin_notes" class="block text-sm font-medium text-gray-700 mb-1">Remarks (optional)</label>
-                                <textarea id="admin_notes" name="admin_notes" rows="2" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500" placeholder="Add a note for the resident...">{{ $request->admin_notes }}</textarea>
+                                @if($i < count($steps) - 1)
+                                    <div class="absolute top-4 left-[calc(50%+16px)] right-[calc(50%-50%)] h-0.5 {{ $step['done'] && $steps[$i+1]['done'] ? 'bg-green-500' : 'bg-gray-200' }}"></div>
+                                @endif
                             </div>
-                        </div>
-                    </form>
+                        @endforeach
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <form action="{{ route('admin.requests.update-status', $request->id) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <div class="space-y-3">
+                                @if($request->status === 'pending')
+                                    <div class="flex gap-2">
+                                        <button type="submit" name="status" value="approved" class="flex-1 px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            Approve Request
+                                        </button>
+                                        <button type="submit" name="status" value="rejected" class="flex-1 px-4 py-3 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            Reject Request
+                                        </button>
+                                    </div>
+                                @endif
+                                @if($request->status === 'approved' && $fee == 0)
+                                    <button type="submit" name="status" value="ready" class="w-full px-4 py-3 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Mark as Ready for Pickup (Free Document)
+                                    </button>
+                                @endif
+                                <div>
+                                    <label for="admin_notes" class="block text-sm font-medium text-gray-700 mb-1">Remarks (optional)</label>
+                                    <textarea id="admin_notes" name="admin_notes" rows="2" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500" placeholder="Add a note for the resident...">{{ $request->admin_notes }}</textarea>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
 
@@ -138,56 +185,51 @@
                         Payment Counter
                     </h2>
 
-                    @if($request->payment)
-                        <div class="space-y-3">
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-500">Amount Due</span>
-                                <span class="font-semibold text-gray-800">₱{{ number_format($request->payment->amount, 2) }}</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-500">Status</span>
-                                @if($request->payment->status === 'paid')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Paid</span>
-                                @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Unpaid</span>
-                                @endif
-                            </div>
-
-                            @if($request->payment->status === 'paid')
-                                <div class="bg-green-50 rounded-lg p-3 border border-green-200 space-y-1 text-sm">
-                                    <div class="flex justify-between"><span class="text-gray-500">O.R. #</span><span class="font-mono font-medium text-gray-800">{{ $request->payment->or_number }}</span></div>
-                                    <div class="flex justify-between"><span class="text-gray-500">Paid at</span><span class="text-gray-800">{{ $request->payment->paid_at ? \Carbon\Carbon::parse($request->payment->paid_at)->format('M d, Y h:i A') : 'N/A' }}</span></div>
-                                    @if($request->payment->collector)
-                                        <div class="flex justify-between"><span class="text-gray-500">Collected by</span><span class="text-gray-800">{{ $request->payment->collector->name }}</span></div>
-                                    @endif
-                                </div>
-                            @elseif($request->status === 'approved' && $request->documentType->fee > 0)
-                                <form action="{{ route('admin.requests.pay', $request->id) }}" method="POST" class="space-y-3 pt-2 border-t border-gray-100">
-                                    @csrf
-                                    <div>
-                                        <label for="or_number" class="block text-sm font-medium text-gray-700 mb-1">Official Receipt (O.R.) #</label>
-                                        <input type="text" id="or_number" name="or_number" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 font-mono" placeholder="e.g. 12345" required>
-                                    </div>
-                                    <button type="submit" class="w-full px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        Mark as Paid & Release
-                                    </button>
-                                </form>
-                            @elseif($request->documentType->fee === 0.0)
-                                <div class="bg-green-50 rounded-lg p-3 border border-green-200 text-center">
-                                    <p class="text-sm text-green-700 font-medium">Free Document — No payment required</p>
-                                </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Amount Due</span>
+                            <span class="font-semibold text-gray-800">₱{{ number_format($request->documentType->fee, 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Status</span>
+                            @if($isPaid)
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Paid</span>
                             @else
-                                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 text-center">
-                                    <p class="text-sm text-gray-500">Approve the request first to enable payment.</p>
-                                </div>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Unpaid</span>
                             @endif
                         </div>
-                    @else
-                        <div class="bg-gray-50 rounded-lg p-3 text-center">
-                            <p class="text-sm text-gray-500">No payment record.</p>
-                        </div>
-                    @endif
+
+                        @if($isPaid)
+                            <div class="bg-green-50 rounded-lg p-3 border border-green-200 space-y-1 text-sm">
+                                <div class="flex justify-between"><span class="text-gray-500">O.R. #</span><span class="font-mono font-medium text-gray-800">{{ $request->or_number }}</span></div>
+                                <div class="flex justify-between"><span class="text-gray-500">Paid at</span><span class="text-gray-800">{{ $request->paid_at ? \Carbon\Carbon::parse($request->paid_at)->format('M d, Y h:i A') : 'N/A' }}</span></div>
+                                @if($request->collector)
+                                    <div class="flex justify-between"><span class="text-gray-500">Collected by</span><span class="text-gray-800">{{ $request->collector->name }}</span></div>
+                                @endif
+                            </div>
+                        @elseif($request->status === 'approved' && $request->documentType->fee > 0)
+                            <form action="{{ route('admin.requests.accept-payment', $request->id) }}" method="POST" class="space-y-3 pt-2 border-t border-gray-100">
+                                @csrf
+                                <div>
+                                    <label for="or_number" class="block text-sm font-medium text-gray-700 mb-1">Official Receipt (O.R.) #</label>
+                                    <input type="text" id="or_number" name="or_number" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500 font-mono" placeholder="e.g. 12345" required>
+                                </div>
+                                <p class="text-xs text-gray-500 -mt-1">Collect ₱{{ number_format($request->documentType->fee, 2) }} cash and issue an official receipt.</p>
+                                <button type="submit" class="w-full px-4 py-3 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    Record Cash Payment & Mark as Ready
+                                </button>
+                            </form>
+                        @elseif($request->documentType->fee === 0.0)
+                            <div class="bg-green-50 rounded-lg p-3 border border-green-200 text-center">
+                                <p class="text-sm text-green-700 font-medium">Free Document — No payment required</p>
+                            </div>
+                        @else
+                            <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 text-center">
+                                <p class="text-sm text-gray-500">Approve the request first to enable payment.</p>
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
                 {{-- Actions --}}
@@ -206,7 +248,7 @@
                             </button>
                         @endif
 
-                        @if($request->status === 'ready' && $request->payment?->status === 'paid')
+                        @if($request->status === 'ready')
                             <form action="{{ route('admin.requests.update-status', $request->id) }}" method="POST">
                                 @csrf
                                 @method('PATCH')
@@ -225,16 +267,16 @@
                     <div class="relative">
                         <div class="absolute left-3 top-0 bottom-0 w-0.5 bg-gray-200"></div>
                         <div class="space-y-5">
-                            @foreach([['submitted', 'Submitted', $request->created_at, 'amber'], ['approved', 'Approved', $request->approved_at, 'green'], ['payment', 'Payment Received', $request->payment?->paid_at, 'emerald'], ['ready', 'Ready for Pickup', null, 'blue'], ['released', 'Released', $request->released_at, 'gray']] as $step)
-                                @php $done = $step[2] !== null || ($step[0] === 'submitted') || ($step[0] === 'ready' && in_array($request->status, ['ready', 'released'])) || ($step[0] === 'approved' && in_array($request->status, ['approved', 'ready', 'released'])) || ($step[0] === 'payment' && $request->payment?->status === 'paid'); @endphp
+                            @foreach([['submitted', 'Submitted', $request->created_at, 'amber'], ['approved', 'Approved', $request->approved_at, 'green'], ['payment', 'Payment Received', $request->paid_at, 'emerald'], ['ready', 'Ready for Pickup', null, 'blue'], ['released', 'Released', $request->released_at, 'gray']] as $step)
+                                @php $done = $step[2] !== null || ($step[0] === 'submitted') || ($step[0] === 'ready' && in_array($request->status, ['ready', 'released'])) || ($step[0] === 'approved' && in_array($request->status, ['approved', 'ready', 'released'])) || ($step[0] === 'payment' && $isPaid); @endphp
                                 <div class="relative pl-10">
                                     <div class="absolute left-1.5 w-3 h-3 rounded-full {{ $done ? 'bg-' . $step[3] . '-500' : 'bg-gray-300' }} border-2 border-white shadow"></div>
                                     <p class="text-sm font-medium {{ $done ? 'text-gray-800' : 'text-gray-400' }}">{{ $step[1] }}</p>
                                     @if($step[2])
                                         <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($step[2])->format('M d, Y h:i A') }}</p>
                                     @endif
-                                    @if($step[0] === 'payment' && $request->payment?->status === 'paid' && $request->payment?->or_number)
-                                        <p class="text-xs text-gray-400">O.R. #{{ $request->payment->or_number }}</p>
+                                    @if($step[0] === 'payment' && $isPaid && $request->or_number)
+                                        <p class="text-xs text-gray-400">O.R. #{{ $request->or_number }}</p>
                                     @endif
                                 </div>
                             @endforeach

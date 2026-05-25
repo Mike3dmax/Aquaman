@@ -23,8 +23,8 @@
                             Your document has been released.
                         @endif
                     </p>
-                    @if($request->payment?->or_number)
-                        <p class="text-xs text-green-600 mt-0.5">O.R. #{{ $request->payment->or_number }}</p>
+                    @if($request->or_number)
+                        <p class="text-xs text-green-600 mt-0.5">O.R. #{{ $request->or_number }}</p>
                     @endif
                 </div>
             </div>
@@ -35,7 +35,7 @@
                 <svg class="w-6 h-6 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <div>
                     <p class="text-sm font-medium text-amber-800">Your request has been approved!</p>
-                    <p class="text-xs text-amber-600 mt-0.5">Please proceed to the Barangay Hall to pay <strong>₱{{ number_format($request->payment->amount, 2) }}</strong> and collect your document. Bring your reference code: <strong>{{ $request->reference_code }}</strong></p>
+                    <p class="text-xs text-amber-600 mt-0.5">Please proceed to the Barangay Hall to pay <strong>₱{{ number_format($request->documentType->fee, 2) }}</strong> and collect your document. Bring your reference code: <strong>{{ $request->reference_code }}</strong></p>
                 </div>
             </div>
         @endif
@@ -48,7 +48,7 @@
                     <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-200"></div>
                     <div class="space-y-6">
                         @php
-                            $paymentDone = $request->payment?->status === 'paid';
+                            $paymentDone = filled($request->paid_at);
                             $approvedDone = in_array($request->status, ['approved', 'ready', 'released']);
                             $readyDone = in_array($request->status, ['ready', 'released']);
                             $releasedDone = $request->status === 'released';
@@ -81,8 +81,8 @@
                                 <div class="absolute left-2.5 w-3 h-3 rounded-full {{ $paymentDone ? 'bg-emerald-500' : ($approvedDone ? 'bg-amber-400 animate-pulse' : 'bg-gray-300') }} border-2 border-white shadow"></div>
                                 <p class="text-sm font-medium {{ $paymentDone ? 'text-gray-800' : ($approvedDone ? 'text-amber-700' : 'text-gray-400') }}">Payment</p>
                                 @if($paymentDone)
-                                    <p class="text-xs text-gray-500">{{ $request->payment->paid_at ? \Carbon\Carbon::parse($request->payment->paid_at)->format('F d, Y h:i A') : '' }}</p>
-                                    <p class="text-xs text-gray-400">O.R. #{{ $request->payment->or_number }}</p>
+                                    <p class="text-xs text-gray-500">{{ $request->paid_at ? \Carbon\Carbon::parse($request->paid_at)->format('F d, Y h:i A') : '' }}</p>
+                                    <p class="text-xs text-gray-400">O.R. #{{ $request->or_number }}</p>
                                 @elseif($approvedDone)
                                     <p class="text-xs text-amber-600 font-medium">Awaiting payment at Barangay Hall</p>
                                 @endif
@@ -114,13 +114,13 @@
                 <div class="space-y-3 text-sm">
                     <div class="flex justify-between"><span class="text-gray-500">Type</span><span class="font-medium text-gray-800">{{ $request->documentType->name }}</span></div>
                     <div class="flex justify-between"><span class="text-gray-500">Fee</span><span class="font-medium text-gray-800">₱{{ number_format($request->documentType->fee, 2) }}</span></div>
-                    @if($request->payment)
+                    @if($request->documentType->fee > 0)
                         <div class="flex justify-between">
                             <span class="text-gray-500">Payment</span>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $request->payment->status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">{{ ucfirst($request->payment->status) }}</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $paymentDone ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">{{ $paymentDone ? 'Paid' : 'Unpaid' }}</span>
                         </div>
-                        @if($request->payment->or_number)
-                            <div class="flex justify-between"><span class="text-gray-500">O.R. #</span><span class="font-mono font-medium text-gray-800">{{ $request->payment->or_number }}</span></div>
+                        @if($request->or_number)
+                            <div class="flex justify-between"><span class="text-gray-500">O.R. #</span><span class="font-mono font-medium text-gray-800">{{ $request->or_number }}</span></div>
                         @endif
                     @endif
                 </div>

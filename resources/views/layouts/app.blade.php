@@ -13,7 +13,7 @@
     <body class="font-sans antialiased bg-gray-100 text-gray-800">
         <div class="min-h-screen flex">
             @auth
-                @if(auth()->user()->isAdmin())
+                @if(userIsAdmin(auth()->user()))
                     @include('layouts.admin-sidebar')
                 @else
                     @include('layouts.resident-sidebar')

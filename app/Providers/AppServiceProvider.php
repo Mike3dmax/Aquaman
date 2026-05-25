@@ -15,8 +15,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Route::bind('request', fn($value) => DB::table('requests')->where('id', $value)->first());
-        Route::bind('announcement', fn($value) => DB::table('announcements')->where('id', $value)->first());
-        Route::bind('documentType', fn($value) => DB::table('document_types')->where('id', $value)->first());
+        Route::bind('request', fn($value) => (int) $value);
+        Route::bind('announcement', fn($value) => (int) $value);
+        Route::bind('documentType', fn($value) => (int) $value);
     }
 }

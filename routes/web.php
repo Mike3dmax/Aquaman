@@ -39,7 +39,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::patch('/requests/{request}', [AdminController::class, 'updateRequest'])->name('requests.update');
     Route::delete('/requests/{request}', [AdminController::class, 'destroyRequest'])->name('requests.destroy');
     Route::patch('/requests/{request}/status', [AdminController::class, 'updateStatus'])->name('requests.update-status');
-    Route::post('/requests/{request}/pay', [AdminController::class, 'markAsPaid'])->name('requests.pay');
+    Route::post('/requests/{request}/pay', [AdminController::class, 'acceptPayment'])->name('requests.accept-payment');
     Route::get('/requests/{request}/pdf', [AdminController::class, 'generatePdf'])->name('requests.pdf');
     Route::get('/residents', [AdminController::class, 'residents'])->name('residents');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');

@@ -81,26 +81,25 @@ class RequestController extends Controller
 
     public function show($id)
     {
-        $request = DB::table('requests')
+        $data = DB::table('requests')
             ->where('id', $id)
             ->select('requests.*')
             ->first();
 
-        if (!$request) abort(404);
+        if (!$data) abort(404);
 
-        if ($request->user_id !== Auth::id() && !userIsAdmin()) {
+        if ($data->user_id !== Auth::id() && !userIsAdmin()) {
             abort(403);
         }
 
-        $request->documentType = DB::table('document_types')->where('id', $request->document_type_id)->first();
-        $request->payment = DB::table('payments')->where('request_id', $request->id)->first();
-        $request->approver = $request->approved_by ? DB::table('users')->where('id', $request->approved_by)->first() : null;
+        $data->documentType = DB::table('document_types')->where('id', $data->document_type_id)->first();
+        $data->approver = $data->approved_by ? DB::table('users')->where('id', $data->approved_by)->first() : null;
 
-        if ($request->supporting_documents && is_string($request->supporting_documents)) {
-            $request->supporting_documents = json_decode($request->supporting_documents, true);
+        if ($data->supporting_documents && is_string($data->supporting_documents)) {
+            $data->supporting_documents = json_decode($data->supporting_documents, true);
         }
 
-        return view('resident.requests.show', compact('request'));
+        return view('resident.requests.show', ['request' => $data]);
     }
 
     private function generateReferenceCode(): string

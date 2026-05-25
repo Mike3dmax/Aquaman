@@ -76,10 +76,10 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm">
                                     @if($req->document_type_fee > 0)
                                         <span class="font-medium text-gray-800">₱{{ number_format($req->document_type_fee, 2) }}</span>
-                                        @if($req->payment_id)
-                                            <span class="text-xs ml-1 {{ $req->payment_status === 'paid' ? 'text-green-600' : 'text-amber-600' }}">
-                                                ({{ ucfirst($req->payment_status) }})
-                                            </span>
+                                        @if($req->or_number)
+                                            <span class="text-xs ml-1 text-green-600">(Paid)</span>
+                                        @elseif($req->document_type_fee > 0 && in_array($req->status, ['approved', 'ready', 'released']))
+                                            <span class="text-xs ml-1 text-amber-600">(Unpaid)</span>
                                         @endif
                                     @else
                                         <span class="text-gray-400">Free</span>
@@ -100,6 +100,22 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ \Carbon\Carbon::parse($req->created_at)->diffForHumans() }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="flex items-center justify-end gap-1">
+                                        @if($req->status === 'pending')
+                                            <form action="{{ route('admin.requests.update-status', $req->id) }}" method="POST" class="inline" onsubmit="return confirm('Approve this request?')">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" name="status" value="approved" class="p-2 text-green-600 hover:text-white hover:bg-green-600 rounded-lg transition-colors" title="Approve">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                </button>
+                                            </form>
+                                            <form action="{{ route('admin.requests.update-status', $req->id) }}" method="POST" class="inline" onsubmit="return confirm('Reject this request?')">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" name="status" value="rejected" class="p-2 text-red-500 hover:text-white hover:bg-red-500 rounded-lg transition-colors" title="Reject">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                </button>
+                                            </form>
+                                        @endif
                                         <a href="{{ route('admin.requests.show', $req->id) }}" class="p-2 text-gray-500 hover:text-primary-800 hover:bg-primary-50 rounded-lg transition-colors" title="View">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                         </a>

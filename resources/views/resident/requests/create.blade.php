@@ -9,11 +9,11 @@
             <p class="text-gray-500 text-sm mt-1">Select the document you need and provide the required details. Our team will review your request shortly.</p>
         </div>
 
-        <form action="{{ route('resident.requests.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+        <form action="{{ route('resident.requests.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6" x-data="{ selected: null, fee: 0, docName: '' }">
             @csrf
 
             {{-- Document Selection --}}
-            <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4" x-data="{ selected: null, fee: 0 }">
+            <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
                 <h2 class="font-semibold text-gray-800 pb-2 border-b border-gray-100 flex items-center gap-2">
                     <span class="w-7 h-7 rounded-full bg-primary-100 text-primary-800 flex items-center justify-center text-xs font-bold">1</span>
                     Select Document Type
@@ -25,7 +25,7 @@
                             <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{{ $category }}</h3>
                             <div class="grid gap-2">
                                 @foreach($types as $doc)
-                                    <label class="relative block cursor-pointer" @click="selected = {{ $doc->id }}; fee = {{ $doc->fee }}">
+                                    <label class="relative block cursor-pointer" @click="selected = {{ $doc->id }}; fee = {{ $doc->fee }}; docName = '{{ $doc->name }}'">
                                         <input type="radio" name="document_type_id" value="{{ $doc->id }}" class="sr-only" x-model.number="selected">
                                         <div :class="selected === {{ $doc->id }} ? 'border-primary-800 bg-primary-50 ring-2 ring-primary-200' : 'border-gray-200 hover:border-primary-300 hover:bg-gray-50'" class="p-3 border-2 rounded-xl transition-all">
                                             <div class="flex items-start justify-between">
@@ -115,17 +115,29 @@
             </div>
 
             {{-- Summary --}}
-            <div class="bg-white rounded-xl border border-gray-200 p-6" x-data="{ selected: null, fee: 0 }">
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
                 <h2 class="font-semibold text-gray-800 pb-2 border-b border-gray-100 mb-4">Summary</h2>
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between text-gray-600">
                         <span>Document</span>
-                        <span class="font-medium text-gray-800" x-text="selected ? document.querySelector('input[name=document_type_id]:checked')?.closest('label')?.querySelector('.font-medium')?.textContent?.trim() || 'Not selected' : 'Not selected'">Not selected</span>
+                        <span class="font-medium text-gray-800" x-text="selected ? docName : 'Not selected'">Not selected</span>
                     </div>
                     <div class="flex justify-between text-gray-600">
                         <span>Document Fee</span>
                         <span class="font-medium text-gray-800" x-text="'₱' + fee.toFixed(2)">₱0.00</span>
                     </div>
+                    <template x-if="fee > 0">
+                        <div class="flex justify-between text-gray-600">
+                            <span>Payment Method</span>
+                            <span class="font-medium text-amber-700">Cash (Over-the-Counter)</span>
+                        </div>
+                    </template>
+                    <template x-if="fee === 0">
+                        <div class="flex justify-between text-gray-600">
+                            <span>Payment</span>
+                            <span class="font-medium text-green-600">Free</span>
+                        </div>
+                    </template>
                     <div class="border-t border-gray-100 pt-2 flex justify-between font-semibold text-gray-800">
                         <span>Total</span>
                         <span x-text="'₱' + fee.toFixed(2)">₱0.00</span>

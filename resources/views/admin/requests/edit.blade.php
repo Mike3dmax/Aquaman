@@ -72,20 +72,20 @@
                 </div>
             </div>
 
-            @if($request->payment)
+            @if($request->documentType->fee > 0 || $request->or_number)
             <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-3">
                 <h2 class="font-semibold text-gray-800 pb-2 border-b border-gray-100">Payment</h2>
                 <div class="grid grid-cols-2 gap-4 text-sm">
-                    <div><span class="text-gray-500">Amount</span><p class="font-medium text-gray-800">₱{{ number_format($request->payment->amount, 2) }}</p></div>
+                    <div><span class="text-gray-500">Amount</span><p class="font-medium text-gray-800">₱{{ number_format($request->documentType->fee, 2) }}</p></div>
                     <div>
                         <span class="text-gray-500">Status</span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ml-1 {{ $request->payment->status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">{{ ucfirst($request->payment->status) }}</span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ml-1 {{ filled($request->paid_at) ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">{{ filled($request->paid_at) ? 'Paid' : 'Unpaid' }}</span>
                     </div>
-                    @if($request->payment->or_number)
-                        <div><span class="text-gray-500">O.R. #</span><p class="font-medium text-gray-800 font-mono">{{ $request->payment->or_number }}</p></div>
+                    @if($request->or_number)
+                        <div><span class="text-gray-500">O.R. #</span><p class="font-medium text-gray-800 font-mono">{{ $request->or_number }}</p></div>
                     @endif
-                    @if($request->payment->paid_at)
-                        <div><span class="text-gray-500">Paid at</span><p class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($request->payment->paid_at)->format('M d, Y h:i A') }}</p></div>
+                    @if($request->paid_at)
+                        <div><span class="text-gray-500">Paid at</span><p class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($request->paid_at)->format('M d, Y h:i A') }}</p></div>
                     @endif
                 </div>
             </div>
